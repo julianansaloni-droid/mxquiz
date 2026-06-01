@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#e8006a">
+  <title>VikiQuiz 🌮</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  /* ── RESET & BASE ── */
+  *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; width:100%; overflow:hidden; touch-action:manipulation; }
+  body { font-family:'Nunito',sans-serif; background:#1a0a2e; color:#fff; overscroll-behavior:none; }
+
+  /* ── VARIABLES ── */
+  :root {
+    --pink:#e8006a; --pink-dark:#b0004f;
+    --gold:#ffd000; --gold-dark:#c9a200;
+    --purple:#1a0a2e; --purple-mid:#2d1150;
+    --green:#00c46a; --red:#ce1126;
+  }
+
+  /* ── SCREENS ── */
+  .screen { position:absolute; inset:0; display:none; flex-direction:column; overflow:hidden; }
+  .screen.active { display:flex; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp  { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes float   { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  @keyframes pulse   { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  @keyframes goPulse { 0%,100%{box-shadow:0 8px 30px rgba(232,0,106,0.5)} 50%{box-shadow:0 8px 50px rgba(232,0,106,0.9)} }
+  @keyframes twinkle { 0%,100%{opacity:0;transform:scale(0.4)} 50%{opacity:var(--op,0.8);transform:scale(1)} }
+  @keyframes xpFly   { 0%{transform:translateY(0);opacity:1} 100%{transform:translateY(-65px);opacity:0} }
+  @keyframes confeti { to{transform:translateY(110vh) rotate(720deg);opacity:0} }
+  @keyframes slideIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes popIn   { 0%{opacity:0;transform:scale(0.6)} 80%{transform:scale(1.07)} 100%{opacity:1;transform:scale(1)} }
+  @keyframes wiggle  { 0%,100%{transform:rotate(-6deg)} 50%{transform:rotate(6deg)} }
+  .fade-up  { animation:fadeUp  0.3s ease both; }
+  .slide-in { animation:slideIn 0.25s ease both; }
+  .pop-in   { animation:popIn   0.35s ease both; }
+
+  /* ── LANDING ── */
+  #screen-landing { background:var(--purple); align-items:center; justify-content:center; position:relative; }
+  .landing-bg { position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 25%,#2d1150 0%,#1a0a2e 68%); }
+  #landing-stars { position:absolute;inset:0;pointer-events:none; }
+  .star { position:absolute;border-radius:50%;background:var(--gold);animation:twinkle var(--d,2s) var(--dl,0s) ease-in-out infinite; }
+  .landing-content { position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;padding:24px 20px;text-align:center; }
+  .landing-eyebrow { font-size:11px;font-weight:800;letter-spacing:3.5px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;animation:fadeUp 0.5s 0.1s both; }
+  .landing-title { font-family:'Lilita One',cursive;font-size:clamp(48px,12vw,72px);line-height:1;color:#fff;margin-bottom:4px;animation:fadeUp 0.5s 0.2s both; }
+  .landing-title span { color:var(--pink); }
+  .landing-sub { font-size:clamp(13px,3.5vw,16px);color:rgba(255,255,255,0.6);font-weight:700;margin-bottom:20px;animation:fadeUp 0.5s 0.3s both; }
+  #landing-viki { animation:fadeUp 0.6s 0.4s both,float 3s 1.2s ease-in-out infinite; margin-bottom:14px; }
+  .landing-tagline { font-family:'Lilita One',cursive;font-size:clamp(14px,4vw,19px);color:var(--gold);line-height:1.35;margin-bottom:26px;animation:fadeUp 0.5s 0.6s both;white-space:pre-line; }
+  .btn-go { font-family:'Lilita One',cursive;font-size:clamp(22px,6vw,30px);background:linear-gradient(135deg,var(--pink),var(--pink-dark));color:#fff;border:none;border-radius:999px;padding:16px 52px;cursor:pointer;touch-action:manipulation;animation:fadeUp 0.5s 0.8s both,goPulse 2s 2s ease-in-out infinite;letter-spacing:1px;position:relative;overflow:hidden; }
+  .btn-go::after { content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.18),transparent);border-radius:inherit; }
+  .btn-go:active { transform:scale(0.95); }
+  .landing-stats { display:flex;gap:18px;margin-top:22px;animation:fadeUp 0.5s 1s both; }
+  .stat-pill { text-align:center; }
+  .stat-pill span { display:block;font-family:'Lilita One',cursive;font-size:22px;color:var(--gold); }
+  /* ── HOME ── */
+  #screen-home { background:var(--purple); overflow-y:auto; }
+  .home-header { background:#2d1150;padding:18px 18px 20px;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.07); }
+  .home-header-top { display:flex;align-items:center;justify-content:space-between;margin-bottom:12px; }
+  .wordmark { font-family:'Lilita One',cursive;font-size:22px;color:#fff; }
+  .wordmark em { color:var(--pink);font-style:normal; }
+  .taco-total-pill { display:flex;align-items:center;gap:6px;background:rgba(255,208,0,0.12);border:1px solid rgba(255,208,0,0.25);border-radius:999px;padding:6px 14px; }
+  .taco-total-pill span { font-family:'Lilita One',cursive;font-size:16px;color:var(--gold); }
+  .taco-total-pill label { font-size:10px;color:rgba(255,208,0,0.7);font-weight:800;text-transform:uppercase;letter-spacing:1px; }
+  .streak-row { margin-bottom:14px; }
+  .streak-pill { display:inline-flex;align-items:center;gap:7px;background:rgba(232,0,106,0.14);border:1px solid rgba(232,0,106,0.28);border-radius:999px;padding:7px 14px; }
+  .fire-icon { font-size:18px;animation:pulse 1.5s ease-in-out infinite; }
+  .streak-pill span { font-family:'Lilita One',cursive;font-size:18px;color:var(--pink); }
+  .streak-pill label { font-size:11px;color:rgba(255,255,255,0.5);font-weight:700; }
+  .home-viki-row { display:flex;align-items:flex-end;gap:10px; }
+  .home-bubble { flex:1;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:16px 16px 16px 4px;padding:10px 14px;font-size:13px;color:rgba(255,255,255,0.85);font-weight:700;line-height:1.5; }
+  .home-body { flex:1;padding:18px 18px 32px; }
+  .section-label { font-size:10px;text-transform:uppercase;letter-spacing:3px;color:rgba(255,255,255,0.35);font-weight:800;margin-bottom:12px; }
+  #mode-grid { display:flex;flex-direction:column;gap:10px; }
+  .mode-card { background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;touch-action:manipulation;position:relative;overflow:hidden;transition:transform 0.1s; }
+  .mode-card::before { content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--card-clr,#e8006a) 0%,transparent 55%);opacity:0.09;pointer-events:none; }
+  .mode-card:active { transform:scale(0.97); }
+  .mode-emoji { font-size:32px;flex-shrink:0;line-height:1; }
+  .mode-info { flex:1; }
+  .mode-name { font-family:'Lilita One',cursive;font-size:17px;color:#fff;margin-bottom:2px; }
+  .mode-desc { font-size:11px;color:rgba(255,255,255,0.48);font-weight:600; }
+  .mode-badge { font-family:'Lilita One',cursive;font-size:11px;padding:4px 10px;border-radius:999px;flex-shrink:0; }
+  .badge-pink { background:var(--pink);color:#fff; }
+  .badge-gold { background:var(--gold);color:#1a0a2e; }
+  .badge-green { background:var(--green);color:#fff; }
+
+  /* ── QUIZ ── */
+  #screen-quiz { background:var(--purple); }
+  .quiz-header { background:#2d1150;padding:14px 18px 16px;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.07); }
+  .quiz-header-top { display:flex;align-items:center;gap:10px;margin-bottom:12px; }
+  .btn-back { width:36px;height:36px;background:rgba(255,255,255,0.1);border:none;border-radius:10px;color:#fff;font-size:18px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+  .quiz-title { font-family:'Lilita One',cursive;font-size:17px;color:#fff;flex:1; }
+  .lives-row { display:flex;gap:3px; }
+  .life { font-size:18px;transition:all 0.3s; }
+  .life.lost { filter:grayscale(1);opacity:0.3;transform:scale(0.8); }
+  .progress-track { background:rgba(255,255,255,0.1);border-radius:999px;height:8px;overflow:hidden; }
+  .progress-fill { height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:999px;transition:width 0.5s ease; }
+  .quiz-meta { display:flex;justify-content:space-between;margin-top:5px; }
+  .quiz-meta span { font-size:11px;color:rgba(255,255,255,0.45);font-weight:700; }
+  .quiz-body { flex:1;overflow-y:auto;padding:16px 18px 24px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch; }
+
+  /* ── QUESTION CARD ── */
+  .q-card { background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:20px; }
+  .q-cat { font-size:10px;text-transform:uppercase;letter-spacing:2.5px;color:rgba(255,208,0,0.7);font-weight:800;margin-bottom:8px; }
+  .q-text { font-family:'Lilita One',cursive;font-size:clamp(18px,5vw,22px);color:#fff;line-height:1.35; }
+  .q-hint { font-size:12px;color:rgba(255,255,255,0.4);font-style:italic;margin-top:6px;font-weight:600; }
+
+  /* ── MC OPTIONS ── */
+  .mc-list { display:flex;flex-direction:column;gap:8px; }
+  .mc-btn { background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.12);border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;touch-action:manipulation;width:100%;text-align:left;font-family:'Nunito',sans-serif;transition:all 0.15s; }
+  .mc-btn:active { transform:scale(0.98); }
+  .mc-ltr { width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.5);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;transition:all 0.15s;font-family:'Lilita One',cursive; }
+  .mc-txt { font-size:14px;font-weight:700;color:rgba(255,255,255,0.85); }
+  .mc-btn.selected { border-color:var(--pink);background:rgba(232,0,106,0.12); }
+  .mc-btn.selected .mc-ltr { background:var(--pink);color:#fff; }
+  .mc-btn.correct { border-color:var(--green);background:rgba(0,196,106,0.1); }
+  .mc-btn.correct .mc-ltr { background:var(--green);color:#fff; }
+  .mc-btn.correct .mc-txt { color:var(--green); }
+  .mc-btn.wrong { border-color:var(--red);background:rgba(206,17,38,0.1); }
+  .mc-btn.wrong .mc-ltr { background:var(--red);color:#fff; }
+  .mc-btn.wrong .mc-txt { color:#ff7080; }
+  .mc-btn.answered { cursor:default; }
+
+  /* ── WORD ORDER ── */
+  .drop-zone { background:rgba(255,255,255,0.04);border:2px dashed rgba(255,255,255,0.15);border-radius:14px;padding:12px;min-height:54px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;transition:border-color 0.2s; }
+  .drop-zone.correct { border-color:var(--green);border-style:solid; }
+  .drop-zone.wrong   { border-color:var(--red);border-style:solid; }
+  .drop-placeholder { font-size:12px;color:rgba(255,255,255,0.25);font-weight:600;font-style:italic; }
+  .placed-word { background:var(--pink);color:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px;border:none;font-family:'Nunito',sans-serif;touch-action:manipulation;transition:background 0.2s; }
+  .placed-word .rmx { font-size:10px;opacity:0.6; }
+  .placed-word.correct { background:var(--green);cursor:default; }
+  .placed-word.wrong   { background:var(--red);cursor:default; }
+  .placed-word.answered { cursor:default; }
+  .word-bank { display:flex;flex-wrap:wrap;gap:7px; }
+  .word-chip { background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.15);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800;color:#fff;cursor:pointer;touch-action:manipulation;font-family:'Nunito',sans-serif;transition:all 0.15s; }
+  .word-chip:active { transform:scale(0.95); }
+  .word-chip.used { background:transparent;border-color:rgba(255,255,255,0.06);color:rgba(255,255,255,0.15);cursor:default; }
+
+  /* ── FEEDBACK ── */
+  .fb-card { background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:18px; }
+  .fb-top { display:flex;align-items:center;gap:10px;margin-bottom:10px; }
+  .fb-icon { font-size:24px; }
+  .fb-verdict { font-family:'Lilita One',cursive;font-size:16px; }
+  .fb-verdict.ok  { color:var(--green); }
+  .fb-verdict.bad { color:#ff7080; }
+  .fb-correct { font-size:13px;font-weight:800;color:var(--green);margin-bottom:8px; }
+  .fb-expl { font-size:13px;line-height:1.65;color:rgba(255,255,255,0.75);background:rgba(255,255,255,0.04);padding:10px 12px;border-radius:10px;font-weight:600; }
+  .fb-tip  { font-size:12px;color:rgba(255,208,0,0.75);font-style:italic;margin-top:7px;font-weight:600; }
+
+  /* ── ACTION BUTTON ── */
+  .action-btn { width:100%;padding:16px;background:linear-gradient(135deg,var(--pink),var(--pink-dark));color:#fff;border:none;border-radius:14px;font-family:'Lilita One',cursive;font-size:17px;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 20px rgba(232,0,106,0.4);transition:all 0.2s; }
+  .action-btn:disabled { background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.25);box-shadow:none;cursor:not-allowed; }
+  .action-btn:not(:disabled):active { transform:scale(0.98); }
+
+  /* ── VIKI BUBBLE ── */
+  .viki-bubble { display:flex;align-items:flex-end;gap:10px; }
+  .bubble-box { position:relative;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:16px 16px 16px 4px;padding:10px 14px;flex:1; }
+  .bubble-msg { font-size:13px;line-height:1.55;color:rgba(255,255,255,0.9);font-weight:700; }
+  .bubble-tail { position:absolute;bottom:0;left:-8px;width:9px;height:9px;background:rgba(255,255,255,0.08);border-left:1px solid rgba(255,255,255,0.12);border-bottom:1px solid rgba(255,255,255,0.12);clip-path:polygon(100% 0,100% 100%,0 100%); }
+
+  /* ── RESULTS ── */
+  #screen-results { background:var(--purple);align-items:center;justify-content:center;padding:24px 20px;text-align:center;overflow-y:auto; }
+  .result-medal { font-size:70px;display:block;margin-bottom:10px;animation:float 2.5s ease-in-out infinite; }
+  .result-title { font-family:'Lilita One',cursive;font-size:36px;color:#fff;margin-bottom:4px; }
+  .result-sub { font-size:13px;color:rgba(255,255,255,0.5);font-weight:700;margin-bottom:18px; }
+  #result-bubble { width:100%;margin-bottom:16px; }
+  .result-taco-banner { font-family:'Lilita One',cursive;font-size:17px;color:var(--gold);background:rgba(255,208,0,0.1);border:1px solid rgba(255,208,0,0.2);border-radius:12px;padding:12px 20px;margin-bottom:18px;width:100%; }
+  .result-stats { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin-bottom:22px; }
+  .stat-box { background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:14px 8px; }
+  .stat-box span { display:block;font-family:'Lilita One',cursive;font-size:26px;color:var(--gold); }
+  .stat-box label { font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;font-weight:800; }
+  .btn-replay { width:100%;padding:16px;background:#fff;color:var(--purple);border:none;border-radius:14px;font-family:'Lilita One',cursive;font-size:18px;cursor:pointer;touch-action:manipulation;margin-bottom:10px;box-shadow:0 4px 20px rgba(255,255,255,0.2); }
+  .btn-replay:active { transform:scale(0.97); }
+  .btn-home-res { width:100%;padding:16px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.75);border:1px solid rgba(255,255,255,0.12);border-radius:14px;font-family:'Lilita One',cursive;font-size:16px;cursor:pointer;touch-action:manipulation; }
+  .btn-home-res:active { transform:scale(0.97); }
+
+  /* ── XP POPUP ── */
+  .xp-popup { position:fixed;top:80px;right:16px;z-index:9999;background:var(--gold);color:#1a0a2e;padding:8px 16px;border-radius:999px;font-family:'Lilita One',cursive;font-size:15px;animation:xpFly 1.5s ease forwards;pointer-events:none;box-shadow:0 4px 16px rgba(255,208,0,0.5); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width:3px; }
+  ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1);border-radius:3px; }
+
+  /* ── SETTINGS OVERLAY ── */
+  #settings-overlay {
+    position:fixed;inset:0;z-index:1000;
+    background:rgba(10,4,22,0.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    display:none;align-items:flex-end;justify-content:center;
+  }
+  #settings-overlay.open { display:flex; }
+  .settings-sheet {
+    width:100%;max-width:480px;
+    background:#1e0d3a;border-radius:24px 24px 0 0;
+    border-top:1px solid rgba(255,255,255,0.1);
+    padding:0 0 32px;
+    animation:sheetUp 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+    max-height:88vh;overflow-y:auto;
+  }
+  @keyframes sheetUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .settings-handle { width:40px;height:4px;background:rgba(255,255,255,0.18);border-radius:2px;margin:12px auto 20px; }
+  .settings-title-row { display:flex;align-items:center;justify-content:space-between;padding:0 20px;margin-bottom:20px; }
+  .settings-title { font-family:'Lilita One',cursive;font-size:22px;color:#fff; }
+  .settings-close { width:34px;height:34px;background:rgba(255,255,255,0.09);border:none;border-radius:10px;color:rgba(255,255,255,0.7);font-size:18px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center; }
+  .settings-close:active { transform:scale(0.93); }
+  .settings-section { padding:0 20px;margin-bottom:8px; }
+  .settings-section-label { font-size:10px;text-transform:uppercase;letter-spacing:2.5px;color:rgba(255,255,255,0.3);font-weight:800;margin-bottom:8px; }
+  .settings-row {
+    display:flex;align-items:center;gap:14px;
+    background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);
+    border-radius:14px;padding:14px 16px;margin-bottom:8px;
+    cursor:pointer;touch-action:manipulation;transition:background 0.15s;
+  }
+  .settings-row:active { background:rgba(255,255,255,0.09); }
+  .settings-row.danger { border-color:rgba(206,17,38,0.25);background:rgba(206,17,38,0.07); }
+  .settings-row.danger:active { background:rgba(206,17,38,0.14); }
+  .settings-row-icon { font-size:22px;flex-shrink:0;width:28px;text-align:center; }
+  .settings-row-body { flex:1; }
+  .settings-row-name { font-size:14px;font-weight:700;color:#fff; }
+  .settings-row-desc { font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px;font-weight:600; }
+  .settings-toggle {
+    width:44px;height:26px;border-radius:13px;border:none;cursor:pointer;
+    touch-action:manipulation;position:relative;flex-shrink:0;
+    background:rgba(255,255,255,0.15);transition:background 0.2s;
+  }
+  .settings-toggle.on { background:var(--green); }
+  .settings-toggle::after {
+    content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;
+    border-radius:50%;background:#fff;transition:transform 0.2s;
+    box-shadow:0 1px 4px rgba(0,0,0,0.3);
+  }
+  .settings-toggle.on::after { transform:translateX(18px); }
+  .settings-chevron { color:rgba(255,255,255,0.3);font-size:14px;flex-shrink:0; }
+
+  /* ── STATS PANEL inside settings ── */
+  .stats-panel { background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px;margin-bottom:8px; }
+  .stats-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:10px; }
+  .stats-cell { text-align:center; }
+  .stats-cell span { display:block;font-family:'Lilita One',cursive;font-size:24px;color:var(--gold); }
+  .stats-cell label { font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;font-weight:800; }
+
+  /* ── CONFIRM DIALOG ── */
+  #confirm-overlay {
+    position:fixed;inset:0;z-index:1100;
+    background:rgba(10,4,22,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    display:none;align-items:center;justify-content:center;padding:24px;
+  }
+  #confirm-overlay.open { display:flex; }
+  .confirm-box {
+    background:#1e0d3a;border:1px solid rgba(255,255,255,0.1);
+    border-radius:20px;padding:28px 24px;width:100%;max-width:340px;text-align:center;
+    animation:popIn 0.3s ease both;
+  }
+  .confirm-icon { font-size:44px;margin-bottom:12px;display:block; }
+  .confirm-title { font-family:'Lilita One',cursive;font-size:22px;color:#fff;margin-bottom:8px; }
+  .confirm-msg { font-size:13px;color:rgba(255,255,255,0.6);font-weight:600;line-height:1.5;margin-bottom:24px; }
+  .confirm-btns { display:flex;gap:10px; }
+  .confirm-cancel { flex:1;padding:14px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.75);border:none;border-radius:12px;font-family:'Lilita One',cursive;font-size:15px;cursor:pointer;touch-action:manipulation; }
+  .confirm-ok { flex:1;padding:14px;background:var(--red);color:#fff;border:none;border-radius:12px;font-family:'Lilita One',cursive;font-size:15px;cursor:pointer;touch-action:manipulation; }
+  .confirm-cancel:active,.confirm-ok:active { transform:scale(0.96); }
+
+  /* ── Settings btn in home header ── */
+  .btn-settings { width:36px;height:36px;background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:rgba(255,255,255,0.7);font-size:18px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+  .btn-settings:active { background:rgba(255,255,255,0.15);transform:scale(0.93); }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: LANDING
+════════════════════════════════════════ -->
+<div id="screen-landing" class="screen active">
+  <div class="landing-bg"></div>
+  <div id="landing-stars"></div>
+  <div class="landing-content">
+    <div class="landing-eyebrow">🌮 Para Liz, con amor y gramática</div>
+    <h1 class="landing-title">Viki<span>Quiz</span></h1>
+    <p class="landing-sub">Alemán para mexicanas con actitud</p>
+    <div id="landing-viki"></div>
+    <p class="landing-tagline" id="landing-tagline"></p>
+    <button class="btn-go" data-action="go">¡Ándale, Viki! 🐕</button>
+    <div class="landing-stats">
+      <div class="stat-pill"><span id="stat-tacos">0</span><label>🌮 Tacos</label></div>
+      <div class="stat-pill"><span id="stat-streak">0</span><label>🔥 Racha</label></div>
+      <div class="stat-pill"><span id="stat-sessions">0</span><label>🎮 Sesiones</label></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: HOME
+════════════════════════════════════════ -->
+<div id="screen-home" class="screen">
+  <div class="home-header">
+    <div class="home-header-top">
+      <span class="wordmark">Viki<em>Quiz</em> 🌮</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="taco-total-pill">
+          <span id="home-tacos">0</span>
+          <label>🌮 Tacos</label>
+        </div>
+        <button class="btn-settings" data-action="opensettings" aria-label="Ajustes">⚙️</button>
+      </div>
+    </div>
+    <div class="streak-row">
+      <div class="streak-pill">
+        <span class="fire-icon">🔥</span>
+        <span id="home-streak">0</span>
+        <label>días seguidos</label>
+      </div>
+    </div>
+    <div class="home-viki-row">
+      <div id="home-viki"></div>
+      <div class="home-bubble" id="home-bubble">¡Hola!</div>
+    </div>
+  </div>
+  <div class="home-body">
+    <p class="section-label">Elige tu práctica</p>
+    <div id="mode-grid"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: QUIZ
+════════════════════════════════════════ -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-header">
+    <div class="quiz-header-top">
+      <button class="btn-back" data-action="gohome">←</button>
+      <span id="quiz-title" class="quiz-title"></span>
+      <div class="lives-row" id="lives-row"></div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="quiz-meta">
+      <span id="q-counter">Pregunta 1 de 10</span>
+      <span id="taco-counter">🌮 0 tacos</span>
+    </div>
+  </div>
+  <div class="quiz-body" id="quiz-body"></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN: RESULTS
+════════════════════════════════════════ -->
+<div id="screen-results" class="screen">
+  <span class="result-medal" id="result-medal">🏆</span>
+  <h2 class="result-title" id="result-title"></h2>
+  <p class="result-sub" id="result-sub"></p>
+  <div id="result-bubble"></div>
+  <div class="result-taco-banner" id="result-taco-banner"></div>
+  <div class="result-stats" id="result-stats"></div>
+  <button class="btn-replay" data-action="replay">🔄 Otra vez</button>
+  <button class="btn-home-res" data-action="gohome">🏠 Menú principal</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SETTINGS OVERLAY (slide-up sheet)
+════════════════════════════════════════ -->
+<div id="settings-overlay">
+  <div class="settings-sheet">
+    <div class="settings-handle"></div>
+    <div class="settings-title-row">
+      <span class="settings-title">⚙️ Ajustes</span>
+      <button class="settings-close" data-action="closesettings">✕</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="settings-section">
+      <div class="settings-section-label">Mis estadísticas</div>
+      <div class="stats-panel">
+        <div class="stats-grid">
+          <div class="stats-cell"><span id="cfg-tacos">0</span><label>🌮 Tacos</label></div>
+          <div class="stats-cell"><span id="cfg-streak">0</span><label>🔥 Racha</label></div>
+          <div class="stats-cell"><span id="cfg-sessions">0</span><label>🎮 Sesiones</label></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Display -->
+    <div class="settings-section">
+      <div class="settings-section-label">Pantalla</div>
+      <div class="settings-row" data-action="togglefullscreen">
+        <span class="settings-row-icon">⛶</span>
+        <div class="settings-row-body">
+          <div class="settings-row-name">Pantalla completa</div>
+          <div class="settings-row-desc" id="fs-desc">Activa el modo pantalla completa</div>
+        </div>
+        <button class="settings-toggle" id="fs-toggle" aria-label="Pantalla completa"></button>
+      </div>
+    </div>
+
+    <!-- Preferences -->
+    <div class="settings-section">
+      <div class="settings-section-label">Preferencias</div>
+      <div class="settings-row" data-action="togglesound">
+        <span class="settings-row-icon">🔊</span>
+        <div class="settings-row-body">
+          <div class="settings-row-name">Sonidos</div>
+          <div class="settings-row-desc">Sonidos de respuesta correcta / incorrecta</div>
+        </div>
+        <button class="settings-toggle on" id="sound-toggle" aria-label="Sonidos"></button>
+      </div>
+      <div class="settings-row" data-action="togglemotion">
+        <span class="settings-row-icon">✨</span>
+        <div class="settings-row-body">
+          <div class="settings-row-name">Animaciones</div>
+          <div class="settings-row-desc">Confetti y efectos visuales</div>
+        </div>
+        <button class="settings-toggle on" id="motion-toggle" aria-label="Animaciones"></button>
+      </div>
+      <div class="settings-row" data-action="togglehints">
+        <span class="settings-row-icon">💡</span>
+        <div class="settings-row-body">
+          <div class="settings-row-name">Mostrar consejos</div>
+          <div class="settings-row-desc">Tips de gramática en las respuestas</div>
+        </div>
+        <button class="settings-toggle on" id="hints-toggle" aria-label="Consejos"></button>
+      </div>
+    </div>
+
+    <!-- Data -->
+    <div class="settings-section">
+      <div class="settings-section-label">Datos</div>
+      <div class="settings-row danger" data-action="confirmreset">
+        <span class="settings-row-icon">🗑️</span>
+        <div class="settings-row-body">
+          <div class="settings-row-name" style="color:#ff7080">Borrar todos los datos</div>
+          <div class="settings-row-desc">Reinicia tacos, racha y sesiones</div>
+        </div>
+        <span class="settings-chevron">›</span>
+      </div>
+    </div>
+
+    <!-- About -->
+    <div class="settings-section">
+      <div class="settings-section-label">Acerca de</div>
+      <div class="settings-row" style="cursor:default">
+        <span class="settings-row-icon">🐕</span>
+        <div class="settings-row-body">
+          <div class="settings-row-name">VikiQuiz</div>
+          <div class="settings-row-desc">Versión 1.0 · Hecho con 🌮 para Liz · Alemán A1-A2</div>
+        </div>
+      </div>
+      <div class="settings-row" style="cursor:default">
+        <span class="settings-row-icon">📱</span>
+        <div class="settings-row-body">
+          <div class="settings-row-name">Instalar en iPhone</div>
+          <div class="settings-row-desc">Safari → compartir → "Añadir a pantalla de inicio"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     CONFIRM DIALOG
+════════════════════════════════════════ -->
+<div id="confirm-overlay">
+  <div class="confirm-box">
+    <span class="confirm-icon">🗑️</span>
+    <div class="confirm-title">¿Borrar todo?</div>
+    <div class="confirm-msg">Se borrarán todos tus tacos 🌮, tu racha 🔥 y el historial de sesiones. Viki llorará un poquito. ¿Estás segura?</div>
+    <div class="confirm-btns">
+      <button class="confirm-cancel" data-action="cancelreset">Cancelar</button>
+      <button class="confirm-ok" data-action="doreset">Sí, borrar</button>
+    </div>
+  </div>
+</div>
+
+<script src="bank.js"></script>
+<script>
+// ═══════════════════════════════════════════════════
+// SAFE STORAGE (localStorage fails in iOS Private Browsing)
+// ═══════════════════════════════════════════════════
+const _mem = {};
+function lsGet(k, fb) {
+  try { const v = localStorage.getItem(k); return v !== null ? v : fb; }
+  catch(e) { return _mem[k] !== undefined ? _mem[k] : fb; }
+}
+function lsSet(k, v) {
+  try { localStorage.setItem(k, v); } catch(e) { _mem[k] = v; }
+}
+
+// ═══════════════════════════════════════════════════
+// VIKI THE CHIHUAHUA — SVG mascot
+// ═══════════════════════════════════════════════════
+function vikiSVG(mood, size) {
+  size = size || 72;
+  const C = {
+    happy:     { eL:'M24,34 a4,4.5 0 1,0 8,0 a4,4.5 0 1,0 -8,0', eR:'M48,34 a4,4.5 0 1,0 8,0 a4,4.5 0 1,0 -8,0', mouth:'M30,54 Q40,63 50,54', blush:false, tail:true,  hat:false, extra:'', anim:'float 3s ease-in-out infinite' },
+    cheer:     { eL:'M24,32 a4,5.5 0 1,0 8,0 a4,5.5 0 1,0 -8,0', eR:'M48,32 a4,5.5 0 1,0 8,0 a4,5.5 0 1,0 -8,0', mouth:'M27,52 Q40,66 53,52', blush:true,  tail:true,  hat:false, extra:'⭐', anim:'float 2s ease-in-out infinite' },
+    sad:       { eL:'M24,37 a4,3 0 1,0 8,0 a4,3 0 1,0 -8,0',     eR:'M48,37 a4,3 0 1,0 8,0 a4,3 0 1,0 -8,0',     mouth:'M30,58 Q40,50 50,58', blush:false, tail:false, hat:false, extra:'', anim:'float 4s ease-in-out infinite' },
+    celebrate: { eL:'M24,32 a4,5.5 0 1,0 8,0 a4,5.5 0 1,0 -8,0', eR:'M48,32 a4,5.5 0 1,0 8,0 a4,5.5 0 1,0 -8,0', mouth:'M26,51 Q40,66 54,51', blush:true,  tail:true,  hat:true,  extra:'🎉', anim:'wiggle 0.5s ease-in-out infinite' },
+    think:     { eL:'M24,34 a4,4.5 0 1,0 8,0 a4,4.5 0 1,0 -8,0', eR:'M48,34 a4,4.5 0 1,0 8,0 a4,4.5 0 1,0 -8,0', mouth:'M32,55 Q38,53 44,55', blush:false, tail:true,  hat:false, extra:'💭', anim:'float 5s ease-in-out infinite' },
+  };
+  const c = C[mood] || C.happy;
+  const blush = c.blush ? '<circle cx="22" cy="53" r="6" fill="#e8006a" opacity="0.22"/><circle cx="58" cy="53" r="6" fill="#e8006a" opacity="0.22"/>' : '';
+  const brows = (mood === 'sad') ? '<path d="M23,27 Q28,22 33,27 M47,27 Q52,22 57,27" stroke="#6b3a1f" stroke-width="2.2" fill="none" stroke-linecap="round"/>' : '';
+  const brow2 = (mood === 'think') ? '<path d="M48,26 Q53,22 58,26" stroke="#6b3a1f" stroke-width="2.2" fill="none" stroke-linecap="round"/>' : '';
+  const tail  = c.tail  ? '<path d="M63,57 Q77,43 73,29" stroke="#c8845a" stroke-width="5.5" fill="none" stroke-linecap="round"/>' : '';
+  const hat   = c.hat   ? '<ellipse cx="40" cy="13" rx="22" ry="5" fill="#5c3317"/><rect x="30" y="2" width="20" height="12" rx="4" fill="#5c3317"/><ellipse cx="40" cy="14" rx="24" ry="5.5" fill="#7a4520"/><path d="M16,14 Q40,10 64,14" stroke="#ffd000" stroke-width="1.5" fill="none"/><circle cx="40" cy="2" r="2.5" fill="#e8006a"/>' : '';
+  return '<div style="position:relative;display:inline-block;flex-shrink:0">'
+    + '<svg width="' + size + '" height="' + size + '" viewBox="0 0 80 80" style="animation:' + c.anim + ';display:block;overflow:visible">'
+    + hat
+    + '<polygon points="7,45 16,9 30,39" fill="#a05a28"/>'
+    + '<polygon points="73,45 64,9 50,39" fill="#a05a28"/>'
+    + '<polygon points="10,43 17,15 27,39" fill="#f0c99a"/>'
+    + '<polygon points="70,43 63,15 53,39" fill="#f0c99a"/>'
+    + '<ellipse cx="40" cy="47" rx="27" ry="24" fill="#f0c99a"/>'
+    + '<ellipse cx="40" cy="29" rx="16" ry="10" fill="#c8845a"/>'
+    + '<ellipse cx="40" cy="59" rx="14" ry="9.5" fill="#c8845a"/>'
+    + '<ellipse cx="40" cy="52" rx="5.5" ry="4" fill="#2d1105"/>'
+    + '<ellipse cx="38.5" cy="51" rx="1.5" ry="1" fill="rgba(255,255,255,0.3)"/>'
+    + '<path d="' + c.eL + '" fill="#1a0a2e"/>'
+    + '<path d="' + c.eR + '" fill="#1a0a2e"/>'
+    + '<circle cx="27" cy="33" r="1.5" fill="white" opacity="0.9"/>'
+    + '<circle cx="51" cy="33" r="1.5" fill="white" opacity="0.9"/>'
+    + brows + brow2
+    + '<path d="' + c.mouth + '" stroke="#6b3a1f" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    + blush
+    + '<path d="M13,66 Q40,77 67,66 L67,71 Q40,82 13,71 Z" fill="#e8006a" opacity="0.95"/>'
+    + '<path d="M13,66 Q40,74 67,66 L67,69 Q40,72 13,69 Z" fill="white" opacity="0.95"/>'
+    + '<path d="M13,66 Q40,70 67,66 L67,68 Q40,69 13,68 Z" fill="#006847" opacity="0.95"/>'
+    + '<circle cx="40" cy="74" r="4" fill="#ffd000"/>'
+    + '<text x="40" y="76.5" text-anchor="middle" font-size="4.5" font-weight="bold" fill="#1a0a2e">V</text>'
+    + tail
+    + '</svg>'
+    + (c.extra ? '<span style="position:absolute;top:-12px;right:-10px;font-size:' + (size > 60 ? '20' : '13') + 'px">' + c.extra + '</span>' : '')
+    + '</div>';
+}
+
+function vikiBubble(msg, mood, size) {
+  if (!msg) return '';
+  return '<div class="viki-bubble pop-in">'
+    + vikiSVG(mood || 'happy', size || 56)
+    + '<div class="bubble-box"><div class="bubble-msg">' + msg + '</div><div class="bubble-tail"></div></div>'
+    + '</div>';
+}
+
+function makeStars() {
+  const c = document.getElementById('landing-stars');
+  if (!c) return;
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('div');
+    const sz = 2 + Math.random() * 4;
+    s.className = 'star';
+    s.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;top:' + (Math.random()*100) + '%;left:' + (Math.random()*100) + '%;--d:' + (1.5+Math.random()*3) + 's;--dl:' + (Math.random()*4) + 's;--op:' + (0.4+Math.random()*0.6);
+    c.appendChild(s);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// MESSAGES
+// ═══════════════════════════════════════════════════
+const pick = function(a) { return a[Math.floor(Math.random() * a.length)]; };
+
+const TAGLINES = [
+  '"Los alemanes tienen 35 palabras\npara la lluvia. Nosotros tenemos\n35 tipos de taco." 🌮',
+  '"¿Sprechen Sie Deutsch?\nNo, pero sé pedir un taco\ncon todo." 🌮',
+  '"El alemán no es difícil.\nBueno, sí lo es.\nPero Viki te ayuda." 🐕',
+  '"Alemania tiene Autobahn sin límite.\nMéxico tiene topes sin fin.\nAmbos son extremos." 🚗',
+];
+
+const MSGS = {
+  home: [
+    '¡Hola Liz! ¿Lista para domar el alemán? 🐕',
+    'Los alemanes llegan puntual. Tú aprenderás alemán. Nadie dijo que sería fácil. 💪',
+    '¡Órale! Viki está lista. ¿Y tú? 🌮',
+    'El alemán es como el mole — complicado pero vale la pena. 🍫',
+  ],
+  startVoc:   ['¡Vocabulario! Cada palabra = un taco ganado. 🌮', '¡A aprender! Los alemanes tienen una palabra para todo, incluso para el dolor existencial. 😐'],
+  startGram:  ['¡Gramática! Más enredada que el tráfico del DF en viernes. 🚇', '¡Gramática alemana! Si la entiendes, mereces 3 tacos extra. 🌮🌮🌮'],
+  startNum:   ['¡Números! Los alemanes cuentan todo: pasos, calorías, cervezas... 🍺', '¡A contar! Ein, zwei, drei... ¡más fácil que el alemán adulto!'],
+  startGym:   ['¡Gym en alemán! Los alemanes entrenan a las 5am. Con gusto. Inexplicablemente. 💪', '¡Fitness vocab! Viki hace cardio persiguiendo gatos. 🐕‍🦺'],
+  startDance: ['¡Baile! Los alemanes bailan en el Oktoberfest. Tú bailas salsa. Ambos son válidos. 💃', '¡Música y baile! Beethoven era alemán. Bad Bunny no. La vida es equilibrio. 🎵'],
+  correct: [
+    '¡Perfecto! 🌟 +2 tacos ganados.',
+    '¡Órale! ¡Correcto! Viki menea la cola. 🐕',
+    '¡Excelente! Los alemanes estarían impresionados... y eso es MUY difícil. 😐',
+    '¡Casi tan bueno como el guacamole fresco! 🥑',
+    '¡La Oma alemana aprobaría tu respuesta! 👵',
+    '¡Muy bien! Sigues sumando tacos. 🌮',
+  ],
+  wrong: [
+    '¡Ánimo! Los errores son como el chile — sin ellos la vida no tiene sabor. 🌶️',
+    'Casi... Viki sigue creyendo en ti. 🐕',
+    'Error, pero sin drama. Lee la explicación. 💪',
+    '¡Ay! No te rajes, Liz. ¡Los alemanes tampoco aprenden español fácil! 😅',
+  ],
+  halfway: ['¡Mitad del camino! ¡Viki está muy orgullosa! 🎉', '¡Ya vas a la mitad! Más que cualquier turista en Berlín. 🌮→🇩🇪'],
+  finish_great: ['¡INCREÍBLE, LIZ! Eres una estrella del alemán. 🏆🌮', '¡FANTÁSTICO! Viki baila con sombrero. 🎉🐕'],
+  finish_ok:    ['¡Bien hecho! Cada sesión te acerca más a pedir cerveza en alemán. 🍺', '¡Buen trabajo! Eso fue más difícil que elegir qué taco pedir. 🌮'],
+  finish_low:   ['¡No te desanimes! Mañana repetimos. 🐕', '¡Viki sigue creyendo en ti! Regresa mañana. 💪'],
+};
+
+// ═══════════════════════════════════════════════════
+// MODES
+// ═══════════════════════════════════════════════════
+const MODES = [
+  { key:'vocabulary', emoji:'🌮', name:'Vocabulario',      desc:'Palabras del día a día',    badge:'¡EMPIEZA!', bc:'badge-pink',  clr:'#e8006a' },
+  { key:'grammar',    emoji:'🍺', name:'Gramática',        desc:'Verbos y estructuras',       badge:'POPULAR',   bc:'badge-gold',  clr:'#ffd000' },
+  { key:'numbers',    emoji:'🔢', name:'Números y Tiempo', desc:'Contar, horas, fechas',      badge:'BÁSICO',    bc:'badge-gold',  clr:'#c9a200' },
+  { key:'gym',        emoji:'💪', name:'Gym y Fitness',    desc:'Cuerpo y ejercicio',         badge:'NUEVO',     bc:'badge-green', clr:'#00c46a' },
+  { key:'dance',      emoji:'💃', name:'Baile y Música',   desc:'Ritmo y expresión',          badge:'NUEVO',     bc:'badge-green', clr:'#9b59b6' },
+];
+
+// ═══════════════════════════════════════════════════
+// SHARED UTILITIES
+// ═══════════════════════════════════════════════════
+function showXP(n) {
+  const el = document.createElement('div');
+  el.className = 'xp-popup';
+  el.textContent = '+' + n + ' 🌮';
+  document.body.appendChild(el);
+  setTimeout(function() { el.remove(); }, 1600);
+}
+
+function fireConfetti() {
+  const cols = ['#e8006a','#ffd000','#00c46a','#ffffff','#9b59b6','#ce1126'];
+  for (let i = 0; i < 55; i++) {
+    setTimeout(function() {
+      const c = document.createElement('div');
+      const sz = 5 + Math.random() * 9;
+      c.style.cssText = 'position:fixed;pointer-events:none;z-index:9999;left:' + (Math.random()*100) + 'vw;top:-12px;width:' + sz + 'px;height:' + sz + 'px;background:' + cols[Math.floor(Math.random()*cols.length)] + ';border-radius:' + (Math.random()>0.5?'50%':'3px') + ';animation:confeti ' + (1.3+Math.random()*2) + 's ' + (Math.random()*0.4) + 's linear forwards';
+      document.body.appendChild(c);
+      setTimeout(function() { c.remove(); }, 3500);
+    }, i * 18);
+  }
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+const norm = function(s) {
+  return s.replace(/\s*\?\s*/g, ' ?').replace(/\s+/g, ' ').trim().toLowerCase();
+};
+
+function pickSession(mode) {
+  const all = BANK[mode].slice();
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = all[i]; all[i] = all[j]; all[j] = tmp;
+  }
+  return all.slice(0, 10);
+}
+
+function computeStreak() {
+  const s = parseInt(lsGet('mxq_streak', '0'));
+  const last = lsGet('mxq_last', '');
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (last === today) return s;
+  const ns = (last === yesterday) ? s + 1 : 1;
+  lsSet('mxq_streak', ns);
+  lsSet('mxq_last', today);
+  return ns;
+}
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+var S = {
+  mode: '', questions: [], qIdx: 0, lives: 3,
+  score: 0, tacos: 0, answered: false,
+  selected: null, dropVal: '', placed: [], wrongWords: false,
+  feedback: null, vikiMsg: '', vikiMood: 'happy', currentMode: '',
+  totalTacos: parseInt(lsGet('mxq_tacos','0')),
+  streak: computeStreak(),
+  sessions: parseInt(lsGet('mxq_sessions','0')),
+};
+
+// ═══════════════════════════════════════════════════
+// PREFERENCES (persisted)
+// ═══════════════════════════════════════════════════
+var PREFS = {
+  sound:  lsGet('mxq_sound','1')  === '1',
+  motion: lsGet('mxq_motion','1') === '1',
+  hints:  lsGet('mxq_hints','1')  === '1',
+};
+function savePref(key, val) {
+  PREFS[key] = val;
+  lsSet('mxq_' + key, val ? '1' : '0');
+}
+
+// ═══════════════════════════════════════════════════
+// SOUND ENGINE (Web Audio API — no files needed)
+// ═══════════════════════════════════════════════════
+var _ac = null;
+function getAC() {
+  if (!_ac) {
+    try { _ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  }
+  return _ac;
+}
+function playTone(freq, type, dur, vol) {
+  if (!PREFS.sound) return;
+  var ac = getAC(); if (!ac) return;
+  try {
+    var o = ac.createOscillator();
+    var g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    o.start(ac.currentTime);
+    o.stop(ac.currentTime + dur);
+  } catch(e) {}
+}
+function soundCorrect() {
+  playTone(523, 'sine', 0.12, 0.15);
+  setTimeout(function() { playTone(659, 'sine', 0.18, 0.12); }, 100);
+  setTimeout(function() { playTone(784, 'sine', 0.22, 0.10); }, 200);
+}
+function soundWrong() {
+  playTone(220, 'sawtooth', 0.25, 0.12);
+  setTimeout(function() { playTone(180, 'sawtooth', 0.25, 0.10); }, 150);
+}
+function soundTap() {
+  playTone(440, 'sine', 0.06, 0.08);
+}
+
+// ═══════════════════════════════════════════════════
+// SETTINGS PANEL
+// ═══════════════════════════════════════════════════
+function openSettings() {
+  // Refresh stats display
+  document.getElementById('cfg-tacos').textContent   = S.totalTacos;
+  document.getElementById('cfg-streak').textContent  = S.streak;
+  document.getElementById('cfg-sessions').textContent= S.sessions;
+  // Sync toggles to current prefs
+  setToggle('sound-toggle',  PREFS.sound);
+  setToggle('motion-toggle', PREFS.motion);
+  setToggle('hints-toggle',  PREFS.hints);
+  syncFsToggle();
+  document.getElementById('settings-overlay').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('settings-overlay').classList.remove('open');
+}
+function setToggle(id, on) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if (on) el.classList.add('on'); else el.classList.remove('on');
+}
+function syncFsToggle() {
+  var active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  setToggle('fs-toggle', active);
+  document.getElementById('fs-desc').textContent = active
+    ? 'Pantalla completa activa — toca para salir'
+    : 'Activa el modo pantalla completa';
+}
+function toggleFullscreen() {
+  var el = document.documentElement;
+  var active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!active) {
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) { req.call(el).catch(function(){}); }
+    else {
+      // iOS Safari doesn't support Fullscreen API — show friendly note
+      document.getElementById('fs-desc').textContent = 'En iPhone: Safari → ⬆️ Compartir → "Añadir a pantalla de inicio"';
+    }
+  } else {
+    var exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) exit.call(document);
+  }
+  setTimeout(syncFsToggle, 300);
+}
+function doReset() {
+  ['mxq_tacos','mxq_streak','mxq_last','mxq_sessions'].forEach(function(k) {
+    try { localStorage.removeItem(k); } catch(e) { _mem[k] = undefined; }
+  });
+  S.totalTacos = 0; S.streak = 0; S.sessions = 0;
+  document.getElementById('confirm-overlay').classList.remove('open');
+  closeSettings();
+  // Go back to landing and refresh stats
+  renderLanding();
+  showScreen('screen-landing');
+  // Viki sad for a moment then happy
+  setTimeout(function() { fireConfetti(); }, 400);
+}
+
+// Listen for fullscreen changes (e.g. user presses Escape)
+document.addEventListener('fullscreenchange', syncFsToggle);
+document.addEventListener('webkitfullscreenchange', syncFsToggle);
+
+// Close settings when tapping the backdrop
+document.getElementById('settings-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeSettings();
+});
+function renderLanding() {
+  makeStars();
+  document.getElementById('landing-viki').innerHTML = vikiSVG('cheer', 110);
+  document.getElementById('landing-tagline').textContent = pick(TAGLINES);
+  document.getElementById('stat-tacos').textContent    = S.totalTacos;
+  document.getElementById('stat-streak').textContent   = S.streak;
+  document.getElementById('stat-sessions').textContent = S.sessions;
+}
+
+// ═══════════════════════════════════════════════════
+// HOME
+// ═══════════════════════════════════════════════════
+function renderHome() {
+  showScreen('screen-home');
+  document.getElementById('home-tacos').textContent  = S.totalTacos;
+  document.getElementById('home-streak').textContent = S.streak;
+  document.getElementById('home-viki').innerHTML     = vikiSVG('happy', 60);
+  document.getElementById('home-bubble').textContent = pick(MSGS.home);
+  var grid = document.getElementById('mode-grid');
+  grid.innerHTML = MODES.map(function(m) {
+    return '<div class="mode-card" style="--card-clr:' + m.clr + '" data-action="startmode" data-mode="' + m.key + '">'
+      + '<span class="mode-emoji">' + m.emoji + '</span>'
+      + '<div class="mode-info">'
+      + '<div class="mode-name">' + m.name + '</div>'
+      + '<div class="mode-desc">' + m.desc + '</div>'
+      + '</div>'
+      + '<span class="mode-badge ' + m.bc + '">' + m.badge + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// QUIZ — start
+// ═══════════════════════════════════════════════════
+function startMode(mode) {
+  S.currentMode = mode;
+  S.mode = mode;
+  S.questions = pickSession(mode);
+  S.qIdx = 0; S.lives = 3; S.score = 0; S.tacos = 0;
+  S.answered = false; S.selected = null; S.dropVal = ''; S.placed = [];
+  S.wrongWords = false; S.feedback = null;
+  var mk = { vocabulary:'startVoc', grammar:'startGram', numbers:'startNum', gym:'startGym', dance:'startDance' }[mode];
+  S.vikiMsg = pick(MSGS[mk]);
+  S.vikiMood = 'happy';
+  showScreen('screen-quiz');
+  renderQuiz();
+}
+
+// ═══════════════════════════════════════════════════
+// QUIZ — header + body
+// ═══════════════════════════════════════════════════
+function renderQuiz() {
+  var total = S.questions.length;
+  var labels = { vocabulary:'🌮 Vocabulario', grammar:'🍺 Gramática', numbers:'🔢 Números', gym:'💪 Gym', dance:'💃 Baile' };
+  document.getElementById('quiz-title').textContent      = labels[S.mode];
+  document.getElementById('progress-fill').style.width  = (S.qIdx / total * 100) + '%';
+  document.getElementById('q-counter').textContent      = 'Pregunta ' + (S.qIdx + 1) + ' de ' + total;
+  document.getElementById('taco-counter').textContent   = '🌮 ' + S.tacos + ' tacos';
+  var livesHtml = '';
+  for (var i = 1; i <= 3; i++) { livesHtml += '<span class="life' + (i > S.lives ? ' lost' : '') + '">🌮</span>'; }
+  document.getElementById('lives-row').innerHTML = livesHtml;
+  renderBody();
+}
+
+function renderBody() {
+  var q = S.questions[S.qIdx];
+  var html = '';
+  if (S.vikiMsg) html += vikiBubble(S.vikiMsg, S.vikiMood, 52);
+  html += '<div class="q-card fade-up"><div class="q-cat">' + q.cat + '</div><div class="q-text">' + q.q + '</div>';
+  if (q.hint) html += '<div class="q-hint">💡 ' + q.hint + '</div>';
+  html += '</div>';
+  if (q.type === 'mc')         html += renderMC(q);
+  else if (q.type === 'word_order') html += renderWO(q);
+  if (S.answered && S.feedback) html += renderFB();
+  var disabled = !S.answered && (
+    (q.type === 'mc' && S.selected === null) ||
+    (q.type === 'word_order' && S.placed.length === 0)
+  );
+  var lbl = !S.answered ? '¡Comprobar! 🌮'
+    : S.qIdx + 1 >= S.questions.length ? '¡Ver resultados! 🎉' : 'Siguiente →';
+  html += '<button class="action-btn" data-action="main"' + (disabled ? ' disabled' : '') + '>' + lbl + '</button>';
+  var body = document.getElementById('quiz-body');
+  body.innerHTML = html;
+  if (S.answered) { setTimeout(function() { body.scrollTo({ top: 99999, behavior: 'smooth' }); }, 100); }
+}
+
+function renderMC(q) {
+  var L = ['A','B','C','D'];
+  var html = '<div class="mc-list fade-up">';
+  for (var i = 0; i < q.opts.length; i++) {
+    var cls = 'mc-btn';
+    if (S.answered) {
+      if (i === q.ans) cls += ' correct answered';
+      else if (i === S.selected) cls += ' wrong answered';
+      else cls += ' answered';
+    } else if (i === S.selected) cls += ' selected';
+    var act = S.answered ? '' : ' data-action="sel" data-idx="' + i + '"';
+    html += '<button class="' + cls + '"' + act + ' style="touch-action:manipulation">'
+      + '<span class="mc-ltr">' + L[i] + '</span>'
+      + '<span class="mc-txt">' + q.opts[i] + '</span>'
+      + '</button>';
+  }
+  return html + '</div>';
+}
+
+function renderWO(q) {
+  var used = {};
+  S.placed.forEach(function(p) { used[p.idx] = true; });
+  var zc = 'drop-zone';
+  if (S.answered) zc += S.wrongWords ? ' wrong' : ' correct';
+  var zone = S.placed.length === 0
+    ? '<span class="drop-placeholder">Toca las palabras para construir la frase…</span>'
+    : S.placed.map(function(pw, pos) {
+        var wc = 'placed-word' + (S.answered ? (S.wrongWords ? ' wrong' : ' correct') : '');
+        var x = S.answered ? '' : '<span class="rmx">✕</span>';
+        var act = S.answered ? 'disabled' : 'data-action="rm" data-pos="' + pos + '"';
+        return '<button class="' + wc + '" ' + act + ' style="touch-action:manipulation">' + pw.word + x + '</button>';
+      }).join('');
+  var bank = '<div class="word-bank">';
+  q.words.forEach(function(w, idx) {
+    var u = !!used[idx];
+    var act = (u || S.answered) ? 'disabled' : 'data-action="tap" data-word="' + encodeURIComponent(w) + '" data-idx="' + idx + '"';
+    bank += '<button class="word-chip' + (u ? ' used' : '') + '" ' + act + ' style="touch-action:manipulation">' + w + '</button>';
+  });
+  bank += '</div>';
+  return '<div class="fade-up"><div class="' + zc + '">' + zone + '</div>' + bank + '</div>';
+}
+
+function renderFB() {
+  var fb = S.feedback;
+  var html = '<div class="fb-card slide-in">'
+    + '<div class="fb-top"><span class="fb-icon">' + (fb.ok ? '✅' : '❌') + '</span>'
+    + '<span class="fb-verdict ' + (fb.ok ? 'ok' : 'bad') + '">' + (fb.ok ? '¡Correcto! 🌮' : 'Casi... pero no.') + '</span></div>';
+  if (!fb.ok && fb.ca) html += '<div class="fb-correct">✓ ' + fb.ca + '</div>';
+  html += '<div class="fb-expl">' + fb.expl + '</div>';
+  if (fb.tip && PREFS.hints) html += '<div class="fb-tip">💡 ' + fb.tip + '</div>';
+  return html + '</div>';
+}
+
+// ═══════════════════════════════════════════════════
+// ANSWER LOGIC
+// ═══════════════════════════════════════════════════
+function checkAnswer() {
+  var q = S.questions[S.qIdx];
+  var ok = false, ca = '';
+  if (q.type === 'mc') {
+    if (S.selected === null) return;
+    ok = S.selected === q.ans; ca = q.opts[q.ans];
+  } else if (q.type === 'word_order') {
+    if (S.placed.length === 0) return;
+    ok = norm(S.placed.map(function(p) { return p.word; }).join(' ')) === norm(q.ans);
+    ca = q.ans;
+    if (!ok) S.wrongWords = true;
+  }
+  S.answered = true;
+  S.feedback = { ok: ok, expl: q.expl, tip: q.tip || null, ca: ok ? null : ca };
+  if (ok) {
+    S.score++;
+    S.tacos += 2;
+    S.totalTacos += 2;
+    lsSet('mxq_tacos', S.totalTacos);
+    showXP(2);
+    soundCorrect();
+    var halfway = S.qIdx === Math.floor(S.questions.length / 2) - 1;
+    S.vikiMsg = halfway ? pick(MSGS.halfway) : pick(MSGS.correct);
+    S.vikiMood = 'cheer';
+    if (S.score % 3 === 0 && PREFS.motion) fireConfetti();
+  } else {
+    S.lives = Math.max(0, S.lives - 1);
+    soundWrong();
+    S.vikiMsg = pick(MSGS.wrong);
+    S.vikiMood = 'sad';
+  }
+  var livesHtml = '';
+  for (var i = 1; i <= 3; i++) { livesHtml += '<span class="life' + (i > S.lives ? ' lost' : '') + '">🌮</span>'; }
+  document.getElementById('lives-row').innerHTML = livesHtml;
+  renderBody();
+  if (S.lives === 0) { setTimeout(renderResults, 1300); }
+}
+
+function goNext() {
+  if (S.qIdx + 1 >= S.questions.length) { renderResults(); return; }
+  S.qIdx++;
+  S.answered = false; S.selected = null; S.dropVal = ''; S.placed = [];
+  S.feedback = null; S.wrongWords = false; S.vikiMsg = ''; S.vikiMood = 'happy';
+  var body = document.getElementById('quiz-body');
+  if (body) body.scrollTo({ top: 0, behavior: 'smooth' });
+  renderQuiz();
+}
+
+function handleBtn() { if (!S.answered) checkAnswer(); else goNext(); }
+
+// ═══════════════════════════════════════════════════
+// RESULTS
+// ═══════════════════════════════════════════════════
+function renderResults() {
+  showScreen('screen-results');
+  var acc = Math.round(S.score / S.questions.length * 100);
+  var total = S.questions.length;
+  var cfg = acc >= 90 ? { medal:'🏆', title:'¡Eres un genio!',       mk:'finish_great', mood:'celebrate' }
+          : acc >= 70 ? { medal:'🥇', title:'¡Muy bien, Liz!',       mk:'finish_great', mood:'cheer'     }
+          : acc >= 50 ? { medal:'🥈', title:'¡Buen trabajo!',         mk:'finish_ok',    mood:'happy'     }
+                      : { medal:'🥉', title:'¡Sigue practicando!',    mk:'finish_low',   mood:'sad'       };
+  document.getElementById('result-medal').textContent = cfg.medal;
+  document.getElementById('result-title').textContent = cfg.title;
+  document.getElementById('result-sub').textContent   = S.score + '/' + total + ' correctas · ' + acc + '% de acierto';
+  document.getElementById('result-bubble').innerHTML  = vikiBubble(pick(MSGS[cfg.mk]), cfg.mood, 66);
+  document.getElementById('result-taco-banner').textContent = '🌮 ¡Ganaste ' + S.tacos + ' tacos esta sesión! Total: ' + S.totalTacos;
+  document.getElementById('result-stats').innerHTML   =
+    '<div class="stat-box"><span>' + S.score + '/' + total + '</span><label>Correctas</label></div>'
+    + '<div class="stat-box"><span>+' + S.tacos + ' 🌮</span><label>Tacos</label></div>'
+    + '<div class="stat-box"><span>' + acc + '%</span><label>Acierto</label></div>';
+  S.sessions++;
+  lsSet('mxq_sessions', S.sessions);
+  if (acc >= 60 && PREFS.motion) fireConfetti();
+}
+
+// ═══════════════════════════════════════════════════
+// EVENT DELEGATION — single document listener (iOS safe)
+// ═══════════════════════════════════════════════════
+document.addEventListener('click', function(e) {
+  var el = e.target;
+  while (el && el.tagName !== 'BODY') {
+    var a = el.dataset && el.dataset.action;
+    if (a) {
+      if      (a === 'go')             { showScreen('screen-home'); renderHome(); }
+      else if (a === 'startmode')      { startMode(el.dataset.mode); }
+      else if (a === 'gohome')         { showScreen('screen-home'); renderHome(); }
+      else if (a === 'replay')         { startMode(S.currentMode); }
+      else if (a === 'main')           { handleBtn(); }
+      else if (a === 'sel')            { if (!S.answered) { soundTap(); S.selected = parseInt(el.dataset.idx); renderBody(); } }
+      else if (a === 'tap')            { if (!S.answered) { soundTap(); S.placed = S.placed.concat([{ word: decodeURIComponent(el.dataset.word), idx: parseInt(el.dataset.idx) }]); S.wrongWords = false; renderBody(); } }
+      else if (a === 'rm')             { if (!S.answered) { var pos = parseInt(el.dataset.pos); S.placed = S.placed.filter(function(_, i) { return i !== pos; }); renderBody(); } }
+      else if (a === 'opensettings')   { openSettings(); }
+      else if (a === 'closesettings')  { closeSettings(); }
+      else if (a === 'togglefullscreen') { toggleFullscreen(); }
+      else if (a === 'togglesound')    { savePref('sound', !PREFS.sound);  setToggle('sound-toggle',  PREFS.sound); }
+      else if (a === 'togglemotion')   { savePref('motion',!PREFS.motion); setToggle('motion-toggle', PREFS.motion); }
+      else if (a === 'togglehints')    { savePref('hints', !PREFS.hints);  setToggle('hints-toggle',  PREFS.hints); }
+      else if (a === 'confirmreset')   { document.getElementById('confirm-overlay').classList.add('open'); }
+      else if (a === 'cancelreset')    { document.getElementById('confirm-overlay').classList.remove('open'); }
+      else if (a === 'doreset')        { doReset(); }
+      return;
+    }
+    el = el.parentElement;
+  }
+});
+
+// ═══════════════════════════════════════════════════
+// SERVICE WORKER REGISTRATION
+// ═══════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/mxquiz/sw.js').catch(function() {});
+}
+
+// ═══════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════
+renderLanding();
+</script>
+</body>
+</html>
